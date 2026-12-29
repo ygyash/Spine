@@ -22,7 +22,7 @@ class ArtworkProvider : ContentProvider() {
         val ctx = context ?: throw FileNotFoundException(uri.toString())
         val id = uri.lastPathSegment?.takeIf { s -> s.isNotEmpty() && s.all { it.isLetterOrDigit() } }
             ?: throw FileNotFoundException(uri.toString())
-        val file = File(ctx.cacheDir, "covers/$id.img")
+        val file = File(ctx.filesDir, "covers/$id.img")
         if (!file.exists() || file.length() == 0L) {
             file.parentFile?.mkdirs()
             val api = Api.get(ctx)

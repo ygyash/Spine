@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
@@ -68,6 +69,7 @@ fun BookScreen(
     var book by remember(bookId) { mutableStateOf<BookDetail?>(null) }
     var error by remember(bookId) { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var onPhone by remember(bookId) { mutableStateOf(vm.downloaded(bookId)) }
     val playing by player.state.collectAsStateWithLifecycle()
 
     // Poll while the server is still narrating, so new chapters appear by themselves.
@@ -79,7 +81,9 @@ fun BookScreen(
             } catch (e: Exception) {
                 error = e.message
             }
-            delay(if (book?.isFinished == true) 60_000 else 5_000)
+            onPhone = vm.downloaded(bookId)
+            val allHere = book?.let { b -> b.chapters.filter { it.isReady }.all { it.index in onPhone } } ?: false
+            delay(if (book?.isFinished == true && allHere) 60_000 else 4_000)
         }
     }
 
@@ -100,6 +104,7 @@ fun BookScreen(
                     cover = cover,
                     tint = tint,
                     resumeChapter = saved?.first,
+                    onPhone = onPhone.size,
                     isPlaying = isThisBook && playing.isPlaying,
                     onBack = onBack,
                     onPlay = { if (isThisBook) player.togglePlay() else player.playBook(b.id) },
@@ -110,6 +115,7 @@ fun BookScreen(
                 ChapterRow(
                     chapter = ch,
                     isCurrent = isThisBook && playing.chapterIndex == ch.index,
+                    downloaded = ch.index in onPhone,
                     onClick = { if (ch.isReady) player.playChapter(b.id, ch.index) },
                 )
             }
@@ -119,7 +125,7 @@ fun BookScreen(
             AlertDialog(
                 onDismissRequest = { confirmDelete = false },
                 title = { Text("Remove this book?") },
-                text = { Text("This deletes \"${b.title}\" and its audio from your server.") },
+                text = { Text("This deletes \"${b.title}\" and its audio from your server and from this phone.") },
                 confirmButton = {
                     TextButton(onClick = { confirmDelete = false; vm.delete(b.id); onBack() }) { Text("Remove") }
                 },
@@ -135,6 +141,7 @@ private fun Header(
     cover: String?,
     tint: Color,
     resumeChapter: Int?,
+    onPhone: Int,
     isPlaying: Boolean,
     onBack: () -> Unit,
     onPlay: () -> Unit,
@@ -178,6 +185,9 @@ private fun Header(
             if (book.chaptersReady < book.chaptersTotal) add("${book.chaptersReady} of ${book.chaptersTotal} chapters ready")
             else add("${book.chaptersTotal} chapters")
             formatLength(book.durationReady).takeIf { it.isNotEmpty() }?.let { add(it) }
+            if (book.chaptersReady > 0) {
+                add(if (onPhone >= book.chaptersReady) "all on your phone" else "$onPhone on your phone")
+            }
         }.joinToString(" · ")
         Text(meta, style = MaterialTheme.typography.bodySmall, color = Muted)
         if (book.status == "failed") {
@@ -212,7 +222,7 @@ private fun Header(
 }
 
 @Composable
-private fun ChapterRow(chapter: Chapter, isCurrent: Boolean, onClick: () -> Unit) {
+private fun ChapterRow(chapter: Chapter, isCurrent: Boolean, downloaded: Boolean, onClick: () -> Unit) {
     val alpha = if (chapter.isReady) 1f else 0.45f
     Row(
         Modifier
@@ -238,11 +248,16 @@ private fun ChapterRow(chapter: Chapter, isCurrent: Boolean, onClick: () -> Unit
                 overflow = TextOverflow.Ellipsis,
             )
             val sub = when {
-                chapter.isReady -> formatLength(chapter.duration ?: 0.0)
+                chapter.isReady && downloaded -> formatLength(chapter.duration ?: 0.0)
+                chapter.isReady -> formatLength(chapter.duration ?: 0.0) + " · downloading"
                 chapter.status == "narrating" -> "Narrating now…"
                 else -> "Not ready yet"
             }
             Text(sub, style = MaterialTheme.typography.bodySmall, color = Muted.copy(alpha = alpha))
+        }
+        if (downloaded) {
+            Icon(Icons.Filled.DownloadDone, contentDescription = "On your phone", tint = Accent,
+                modifier = Modifier.size(18.dp))
         }
     }
 }

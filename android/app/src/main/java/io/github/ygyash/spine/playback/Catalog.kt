@@ -6,7 +6,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.session.MediaConstants
+import android.net.Uri
 import io.github.ygyash.spine.data.Api
+import io.github.ygyash.spine.data.Library
 import io.github.ygyash.spine.data.BookDetail
 import io.github.ygyash.spine.data.BookSummary
 import io.github.ygyash.spine.data.Chapter
@@ -65,7 +67,14 @@ object Catalog {
         return MediaItem.Builder().setMediaId(bookMediaId(book.id)).setMediaMetadata(meta.build()).build()
     }
 
+    /** Plays the copy on the phone; only a chapter that hasn't finished downloading yet comes from the server. */
     fun chapterItem(context: Context, api: Api, book: BookDetail, chapter: Chapter): MediaItem {
+        val library = Library.get(context)
+        val source: Uri = if (library.isDownloaded(book.id, chapter.index)) {
+            Uri.fromFile(library.audioFile(book.id, chapter.index))
+        } else {
+            Uri.parse(api.audioUrl(book.id, chapter.index))
+        }
         val meta = MediaMetadata.Builder()
             .setTitle(chapter.title)
             .setDisplayTitle(chapter.title)
@@ -81,7 +90,7 @@ object Catalog {
         if (book.hasCover) meta.setArtworkUri(ArtworkProvider.uri(context, book.id))
         return MediaItem.Builder()
             .setMediaId(chapterMediaId(book.id, chapter.index))
-            .setUri(api.audioUrl(book.id, chapter.index))
+            .setUri(source)
             .setMimeType(MimeTypes.AUDIO_MPEG)
             .setMediaMetadata(meta.build())
             .build()

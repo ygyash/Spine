@@ -91,15 +91,21 @@ Open the app, tap the settings icon, and enter the server address (for example
 
 - Tap any `.epub` in Files, Drive or your downloads and choose **Spine**,
   or share an EPUB to it, or tap **Add EPUB** in the app.
-- The book appears in your library with its cover. Chapters fill in as the
-  server narrates them; you can start chapter 1 while the rest are still being
-  made, and new chapters are added to the queue as they're ready.
+- The book appears in your library with its cover. Each chapter downloads
+  to your phone as soon as the server finishes it, and plays from the phone,
+  so listening works offline, in the car or on a flight. You can start chapter
+  1 while the rest are still being made. (A chapter you tap before its
+  download finishes plays from the server for that once.)
+- Downloads run in the background, also when the app is closed, and check
+  for new chapters every 15 minutes. Settings has a "Download only on Wi-Fi"
+  switch and shows how much space your books use.
 - The book page works like an album page: big play button that resumes where
   you stopped, then the chapter list. The player has 10 s back, 30 s forward,
   chapter skip, speed (0.8× to 2×) and a sleep timer (minutes or end of
   chapter). Your place in every book is remembered.
 - Playback continues in the background with lock-screen and Bluetooth
-  controls.
+  controls. The server is only needed to narrate new books and to deliver
+  chapters; books already on your phone play with the server off.
 
 ### Android Auto
 
@@ -125,7 +131,7 @@ cover links).
 | GET | `/api/books` | library |
 | GET | `/api/books/{id}` | book with each chapter's status: queued, narrating, ready |
 | GET | `/api/books/{id}/cover` | cover image |
-| GET | `/api/books/{id}/chapters/{n}/audio` | chapter MP3, seekable |
+| GET | `/api/books/{id}/chapters/{n}/audio` | chapter MP3 (the app downloads these) |
 | GET | `/api/books/{id}/m4b` | the whole book once it's finished |
 | DELETE | `/api/books/{id}` | remove a book and its audio |
 

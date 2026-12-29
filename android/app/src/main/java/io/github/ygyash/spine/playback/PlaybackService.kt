@@ -23,6 +23,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.ygyash.spine.data.Api
+import io.github.ygyash.spine.data.Library
 import io.github.ygyash.spine.data.Prefs
 import io.github.ygyash.spine.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,7 @@ class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var prefs: Prefs
     private lateinit var api: Api
+    private lateinit var library: Library
     private var sleepJob: Job? = null
     private var pauseAtChapterEnd = false
 
@@ -53,6 +55,7 @@ class PlaybackService : MediaLibraryService() {
         super.onCreate()
         prefs = Prefs.get(this)
         api = Api.get(this)
+        library = Library.get(this)
         val http = OkHttpDataSource.Factory(api.client)
         player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
@@ -153,7 +156,7 @@ class PlaybackService : MediaLibraryService() {
             Catalog.parseChapter(player.getMediaItemAt(it).mediaId)?.second
         }.toSet()
         scope.launch {
-            val book = runCatching { api.book(bookId) }.getOrNull() ?: return@launch
+            val book = runCatching { library.book(bookId) }.getOrNull() ?: return@launch
             val newer = book.chapters.filter { it.isReady && it.index !in have && it.index > (have.maxOrNull() ?: 0) }
             if (newer.isEmpty()) return@launch
             val before = player.mediaItemCount
@@ -166,7 +169,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private suspend fun queueFor(bookId: String, chapterIndex: Int?, startPositionMs: Long): MediaSession.MediaItemsWithStartPosition {
-        val book = api.book(bookId)
+        val book = library.book(bookId)
         val ready = book.chapters.filter { it.isReady }
         if (ready.isEmpty()) throw IllegalStateException("No chapters are ready yet")
         val items = ready.map { Catalog.chapterItem(this, api, book, it) }
@@ -184,17 +187,17 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun resolve(item: MediaItem): MediaItem {
         if (item.localConfiguration != null) return item
         val (bookId, index) = Catalog.parseChapter(item.mediaId) ?: return item
-        val book = api.book(bookId)
+        val book = library.book(bookId)
         val chapter = book.chapters.firstOrNull { it.index == index } ?: return item
         return Catalog.chapterItem(this, api, book, chapter)
     }
 
     private suspend fun children(parentId: String): List<MediaItem>? {
         if (parentId == Catalog.ROOT) {
-            return api.books().filter { it.chaptersReady > 0 }.map { Catalog.bookItem(this, it) }
+            return library.books().books.filter { it.chaptersReady > 0 }.map { Catalog.bookItem(this, it) }
         }
         val bookId = Catalog.parseBook(parentId) ?: return null
-        val book = api.book(bookId)
+        val book = library.book(bookId)
         return book.chapters.filter { it.isReady }.map { Catalog.chapterItem(this, api, book, it) }
     }
 
@@ -254,7 +257,7 @@ class PlaybackService : MediaLibraryService() {
                 when {
                     mediaId == Catalog.ROOT -> Catalog.rootItem()
                     Catalog.parseBook(mediaId) != null ->
-                        api.books().firstOrNull { it.id == Catalog.parseBook(mediaId) }
+                        library.books().books.firstOrNull { it.id == Catalog.parseBook(mediaId) }
                             ?.let { Catalog.bookItem(this@PlaybackService, it) }
                     else -> resolve(MediaItem.Builder().setMediaId(mediaId).build())
                         .takeIf { it.localConfiguration != null }

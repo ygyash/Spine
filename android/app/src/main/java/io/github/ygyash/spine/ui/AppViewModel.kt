@@ -8,7 +8,10 @@ import androidx.lifecycle.viewModelScope
 import io.github.ygyash.spine.data.Api
 import io.github.ygyash.spine.data.BookDetail
 import io.github.ygyash.spine.data.BookSummary
+import io.github.ygyash.spine.data.Library
 import io.github.ygyash.spine.data.Prefs
+import io.github.ygyash.spine.data.SyncWorker
+import io.github.ygyash.spine.playback.ArtworkProvider
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +29,7 @@ sealed interface UploadState {
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val prefs = Prefs.get(app)
     private val api = Api.get(app)
+    val library = Library.get(app)
 
     private val _books = MutableStateFlow<List<BookSummary>>(emptyList())
     val books: StateFlow<List<BookSummary>> = _books.asStateFlow()
@@ -37,8 +41,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val upload: StateFlow<UploadState> = _upload.asStateFlow()
     private val _configured = MutableStateFlow(prefs.isConfigured)
     val configured: StateFlow<Boolean> = _configured.asStateFlow()
+    private val _offline = MutableStateFlow(false)
+    val offline: StateFlow<Boolean> = _offline.asStateFlow()
 
     init {
+        _books.value = library.cachedBooks().orEmpty()
         viewModelScope.launch {
             while (isActive) {
                 if (_configured.value) loadBooks()
@@ -50,8 +57,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun loadBooks() {
         try {
-            _books.value = api.books()
+            val result = library.books()
+            _books.value = result.books
+            _offline.value = result.offline
             _error.value = null
+            // New chapters on the server that aren't on the phone yet: fetch them now.
+            if (!result.offline && result.books.any { library.downloaded(it.id).size < it.chaptersReady }) {
+                SyncWorker.runNow(getApplication())
+            }
         } catch (e: Exception) {
             _error.value = e.message ?: "Couldn't reach the server"
         }
@@ -65,10 +78,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    suspend fun book(id: String): BookDetail = api.book(id)
+    suspend fun book(id: String): BookDetail = library.book(id)
 
-    fun coverUrl(book: BookSummary): String? = if (book.hasCover) api.coverUrl(book.id) else null
-    fun coverUrl(book: BookDetail): String? = if (book.hasCover) api.coverUrl(book.id) else null
+    fun downloaded(id: String): Set<Int> = library.downloaded(id)
+
+    // Covers come through the app's own provider, which keeps a copy on the phone for offline use.
+    private fun cover(id: String): String = ArtworkProvider.uri(getApplication(), id).toString()
+    fun coverUrl(book: BookSummary): String? = if (book.hasCover) cover(book.id) else null
+    fun coverUrl(book: BookDetail): String? = if (book.hasCover) cover(book.id) else null
 
     fun upload(uri: Uri) {
         if (!prefs.isConfigured) {
@@ -96,6 +113,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { api.delete(bookId) }
             prefs.forget(bookId)
+            library.forget(bookId)
             loadBooks()
         }
     }
@@ -105,6 +123,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.token = token
         _configured.value = prefs.isConfigured
         refresh()
+    }
+
+    fun setWifiOnly(value: Boolean) {
+        prefs.wifiOnly = value
+        SyncWorker.schedule(getApplication())
     }
 
     /** Saves the settings, then checks the server answers. Returns a message for the user. */

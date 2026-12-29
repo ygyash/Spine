@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -41,6 +43,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     var token by remember { mutableStateOf(vm.prefs.token) }
     var result by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
+    var wifiOnly by remember { mutableStateOf(vm.prefs.wifiOnly) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -84,6 +87,17 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 Text(it)
             }
+            Spacer(Modifier.height(28.dp))
+            Text("Downloads", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text("Finished chapters download to this phone automatically and play from there, also offline.",
+                color = Muted, style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text("Download only on Wi-Fi", modifier = Modifier.weight(1f))
+                Switch(checked = wifiOnly, onCheckedChange = { wifiOnly = it; vm.setWifiOnly(it) })
+            }
+            val usedMb = vm.library.bytesUsed() / 1_000_000
+            Text("Using $usedMb MB on this phone", color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

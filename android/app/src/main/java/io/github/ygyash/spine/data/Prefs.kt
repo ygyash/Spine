@@ -18,6 +18,11 @@ class Prefs private constructor(context: Context) {
         get() = sp.getFloat("speed", 1f)
         set(value) = sp.edit().putFloat("speed", value).apply()
 
+    /** Download chapters only on Wi-Fi (default: any connection). */
+    var wifiOnly: Boolean
+        get() = sp.getBoolean("wifi_only", false)
+        set(value) = sp.edit().putBoolean("wifi_only", value).apply()
+
     val lastBookId: String?
         get() = sp.getString("last_book", null)
 

@@ -59,6 +59,7 @@ fun LibraryScreen(
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val configured by vm.configured.collectAsStateWithLifecycle()
     val upload by vm.upload.collectAsStateWithLifecycle()
+    val offline by vm.offline.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.upload(uri)
     }
@@ -107,7 +108,13 @@ fun LibraryScreen(
                         MessageCard((upload as UploadState.Failed).message, "Dismiss", vm::clearUpload)
                     }
                 }
-                if (configured && error != null) {
+                if (offline) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text("Offline: showing what's on your phone. Downloaded chapters still play.",
+                            color = Muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (configured && error != null && books.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) { MessageCard(error!!, "Try again", vm::refresh) }
                 }
                 if (configured && books.isEmpty() && error == null) {
@@ -120,7 +127,7 @@ fun LibraryScreen(
                     }
                 }
                 items(books, key = { it.id }) { book ->
-                    BookTile(book, vm.coverUrl(book)) { onOpenBook(book.id) }
+                    BookTile(book, vm.coverUrl(book), vm.downloaded(book.id).size) { onOpenBook(book.id) }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(72.dp)) }
             }
@@ -129,7 +136,7 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun BookTile(book: BookSummary, coverUrl: String?, onClick: () -> Unit) {
+private fun BookTile(book: BookSummary, coverUrl: String?, onPhone: Int, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick)) {
         Cover(coverUrl, book.title, RoundedCornerShape(8.dp), Modifier.fillMaxWidth().aspectRatio(2f / 3f))
         Spacer(Modifier.height(8.dp))
@@ -147,6 +154,8 @@ private fun BookTile(book: BookSummary, coverUrl: String?, onClick: () -> Unit) 
                 style = MaterialTheme.typography.labelSmall, color = Muted)
         } else if (book.status == "failed") {
             Text("Narration failed", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+        } else if (onPhone < book.chaptersReady) {
+            Text("Downloading · $onPhone/${book.chaptersReady}", style = MaterialTheme.typography.labelSmall, color = Muted)
         }
     }
 }
