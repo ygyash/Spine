@@ -13,8 +13,22 @@ android {
         applicationId = "io.github.ygyash.spine"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        // GitHub builds number themselves, so each release installs as an update.
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+        versionCode = 100 + (run ?: 0)
+        versionName = if (run != null) "0.3.$run" else "0.3.0-dev"
+    }
+
+    signingConfigs {
+        // A fixed, non-secret debug key kept in the repo so every build (local or GitHub) has the
+        // same signature and installs over the previous one. Use your own private key before
+        // sharing the app with anyone else.
+        getByName("debug") {
+            storeFile = file("spine-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     buildTypes {

@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   python:
     runs-on: ubuntu-latest
@@ -34,6 +37,42 @@ jobs:
         with:
           name: spine-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  # Each push to main that changes the app publishes a release, so this link always gets the newest app:
+  # https://github.com/<owner>/Spine/releases/latest/download/Spine.apk
+  release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [android, python]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Did this push change the app?
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD | grep -q '^android/'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.changed.outputs.app == 'true'
+        with:
+          name: spine-debug-apk
+      - name: Publish release
+        if: steps.changed.outputs.app == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv app-debug.apk Spine.apk
+          TAG="app-v0.3.${{ github.run_number }}"
+          gh release create "$TAG" Spine.apk \
+            --title "Spine app 0.3.${{ github.run_number }}" \
+            --notes "Android app built from ${GITHUB_SHA::7}. Install Spine.apk on your phone; it updates over the previous version. Fixed link to the newest app: https://github.com/${{ github.repository }}/releases/latest/download/Spine.apk" \
+            --latest
 
   docker:
     runs-on: ubuntu-latest

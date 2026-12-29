@@ -141,11 +141,19 @@ without HTTPS.
 
 ### 2. Install the app
 
-Each push to GitHub builds the app: open the repository's **Actions** tab,
-pick the latest **CI** run, and download **spine-debug-apk**. Unzip it and
-install `app-debug.apk` on your phone (allow installs from your browser or
-file manager when Android asks). To build it yourself, open `android/` in
-Android Studio, or run `./gradlew assembleDebug` there.
+Download the newest app on your phone:
+**https://github.com/ygyash/Spine/releases/latest/download/Spine.apk**
+
+Open the downloaded file to install it (Android asks once to allow installs
+from your browser or file app). Every change to the app publishes a new
+[release](https://github.com/ygyash/Spine/releases), and the same link always
+gives the newest one; installing it updates the app in place and keeps your
+books. To build it yourself, open `android/` in Android Studio, or run
+`./gradlew assembleDebug` there.
+
+The app is signed with a fixed key that lives in this repo so updates install
+over each other. That's fine for your own phone; before sharing the app with
+others, sign it with a private key instead.
 
 Open the app, tap the settings icon, and enter the server address (for example
 `http://192.168.1.20:8750`) and the token. **Test connection** checks both.
