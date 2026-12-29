@@ -81,7 +81,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run deploy/mac/setup.sh
-        run: SPINE_DIR="$PWD" SPINE_SKIP_PULL=1 SPINE_ARGS="--quality int8" bash deploy/mac/setup.sh
+        run: |
+          echo "AUDIOBOOK_TOKEN=ci-token-0123456789abcdef" > .env   # keep the script from printing a fresh token in this public log
+          SPINE_DIR="$PWD" SPINE_SKIP_PULL=1 bash deploy/mac/setup.sh
       - name: Narrate the sample book through the running server
         run: |
           set -e
@@ -90,9 +92,9 @@ jobs:
           ID=$(curl -sf -H "Authorization: Bearer $TOKEN" -F file=@sample.epub localhost:8750/api/books | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])")
           START=$(date +%s)
           for i in $(seq 1 90); do
-            STATUS=$(curl -sf -H "Authorization: Bearer $TOKEN" localhost:8750/api/books/$ID | python3 -c "import json,sys;b=json.load(sys.stdin);print(b['status'],b['chapters_ready'],b['chapters_total'])")
+            STATUS=$(curl -sf -H "Authorization: Bearer $TOKEN" localhost:8750/api/books/$ID | python3 -c "import json,sys;b=json.load(sys.stdin);print(b['status'],b['chapters_ready'],b['chapters_total'],b.get('error') or '')")
             echo "$STATUS"
-            case "$STATUS" in ready*) break;; failed*) cat logs/server.log; exit 1;; esac
+            case "$STATUS" in ready*) break;; failed*) exit 1;; esac
             sleep 5
           done
           echo "narrated in $(( $(date +%s) - START ))s"

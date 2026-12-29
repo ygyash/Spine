@@ -17,6 +17,7 @@ import asyncio
 import io
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -73,9 +74,12 @@ class KokoroEngine(Engine):
         except ImportError as e:  # pragma: no cover
             raise SystemExit("Kokoro needs: pip install 'epub-audiobook[kokoro]'") from e
         model_dir = Path(model_dir or CACHE_DIR)
-        model = model_dir / ("kokoro-v1.0.int8.onnx" if quality == "int8" else "kokoro-v1.0.onnx")
-        if not model.exists() and quality == "full" and (model_dir / "kokoro-v1.0.int8.onnx").exists():
-            model = model_dir / "kokoro-v1.0.int8.onnx"
+        wanted = "kokoro-v1.0.int8.onnx" if quality == "int8" else "kokoro-v1.0.onnx"
+        other = "kokoro-v1.0.onnx" if quality == "int8" else "kokoro-v1.0.int8.onnx"
+        model = model_dir / wanted
+        if not model.exists() and (model_dir / other).exists():
+            print(f"note: {wanted} not found, using {other}", file=sys.stderr)
+            model = model_dir / other
         voices = model_dir / "voices-v1.0.bin"
         if not model.exists() or not voices.exists():
             raise SystemExit(f"Kokoro model files not found in {model_dir}. Run: epub-audiobook fetch-models")

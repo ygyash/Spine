@@ -132,10 +132,12 @@ class Narrator(threading.Thread):
             awake = keep_awake()
             try:
                 self.process(book_id)
-            except Exception as e:  # noqa: BLE001
+            except BaseException as e:  # noqa: BLE001  (SystemExit from a missing model must not kill the worker)
+                if isinstance(e, KeyboardInterrupt):
+                    raise
                 traceback.print_exc()
                 try:
-                    self.lib.update(book_id, status="failed", error=str(e)[:300])
+                    self.lib.update(book_id, status="failed", error=(str(e) or type(e).__name__)[:300])
                 except Exception:  # noqa: BLE001
                     pass
             finally:

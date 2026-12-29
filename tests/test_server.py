@@ -70,3 +70,19 @@ def test_healthz_needs_no_token_and_m4b_can_be_skipped(tmp_path):
         done = wait_ready(client, book["id"])
         assert done["status"] == "ready" and not done["has_m4b"]
         assert not (tmp_path / "lib" / "books" / book["id"] / "work").exists()
+
+
+def test_worker_survives_an_engine_that_exits(tmp_path):
+    """A missing voice model raises SystemExit; the book must show as failed, not hang."""
+    class Broken(SineEngine):
+        def synth(self, *a, **k):
+            raise SystemExit("model files not found")
+
+    epub = tmp_path / "s.epub"
+    make(str(epub))
+    app = create_app(tmp_path / "lib", TOKEN, engine_obj=Broken())
+    with TestClient(app) as client:
+        book = client.post("/api/books", headers=H,
+                           files={"file": ("s.epub", epub.read_bytes(), "application/epub+zip")}).json()
+        done = wait_ready(client, book["id"])
+        assert done["status"] == "failed" and "model files" in done["error"]
