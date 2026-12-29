@@ -52,8 +52,10 @@ within a minute or two. Interrupted work resumes when the server restarts.
 #### Or run it free on Oracle Cloud
 
 Oracle Cloud's Always Free tier includes an ARM server with 2 cores and 12 GB
-of memory, which is enough for Spine. Narration there runs slower than on a
-desktop, but chapter 1 of a book is ready within minutes and the rest follow.
+of memory, which is enough for Spine. On GitHub's 4-core ARM test machine the
+server narrated about four times faster than real time, so 2 cores should
+manage roughly twice real time: around 5 hours for a 10-hour book, with
+chapter 1 ready within minutes.
 
 1. **Sign up** at [cloud.oracle.com/free](https://cloud.oracle.com/free). Pick a
    home region near you (for example India South, Hyderabad, or India West,
