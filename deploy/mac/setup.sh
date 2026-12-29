@@ -6,6 +6,10 @@
 #   SPINE_ARGS (extra server options, e.g. "--voice am_michael"), SPINE_NO_SERVICE=1 (don't start at login).
 set -euo pipefail
 
+# Everything sits inside main() so bash reads the whole script before running any of it.
+# Without this, `curl ... | bash` can stop partway when brew reads the rest of the script as input.
+main() {
+
 DIR="${SPINE_DIR:-$HOME/spine}"
 PORT="${SPINE_PORT:-8750}"
 REPO="${SPINE_REPO:-https://github.com/ygyash/Spine.git}"
@@ -25,9 +29,9 @@ if ! command -v brew >/dev/null 2>&1; then
 fi
 
 echo "==> Installing Python 3.12, ffmpeg and git (skipped if present)"
-brew list python@3.12 >/dev/null 2>&1 || brew install python@3.12
-brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
-command -v git >/dev/null 2>&1 || brew install git
+brew list python@3.12 >/dev/null 2>&1 || brew install python@3.12 </dev/null
+brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg </dev/null
+command -v git >/dev/null 2>&1 || brew install git </dev/null
 PY="$(brew --prefix python@3.12)/bin/python3.12"
 
 echo "==> Getting the Spine code into $DIR"
@@ -106,3 +110,6 @@ echo "  Token:                $TOKEN"
 echo "Enter the address and token in the app under Settings."
 echo "If macOS asks whether to accept incoming connections for Python, choose Allow."
 echo "Logs: $DIR/logs/server.log   Stop: launchctl bootout gui/\$(id -u)/$LABEL"
+}
+
+main "$@" </dev/null

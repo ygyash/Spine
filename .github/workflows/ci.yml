@@ -122,7 +122,8 @@ jobs:
       - name: Run deploy/mac/setup.sh
         run: |
           echo "AUDIOBOOK_TOKEN=ci-token-0123456789abcdef" > .env   # keep the script from printing a fresh token in this public log
-          SPINE_DIR="$PWD" SPINE_SKIP_PULL=1 bash deploy/mac/setup.sh
+          # Piped, like the README command, so a script cut short by stdin shows up here.
+          cat deploy/mac/setup.sh | SPINE_DIR="$PWD" SPINE_SKIP_PULL=1 bash
       - name: Narrate the sample book through the running server
         run: |
           set -e
