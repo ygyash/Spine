@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.ui
+package io.github.ygyash.spine.ui
 
 import android.Manifest
 import android.content.Intent

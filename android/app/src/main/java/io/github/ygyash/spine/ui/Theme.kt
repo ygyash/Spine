@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.ui
+package io.github.ygyash.spine.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme

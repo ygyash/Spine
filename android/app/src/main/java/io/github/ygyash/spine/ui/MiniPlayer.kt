@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.ui
+package io.github.ygyash.spine.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column

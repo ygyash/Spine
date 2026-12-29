@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.ui
+package io.github.ygyash.spine.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.ygyash.epubaudio.playback.PlaybackService
+import io.github.ygyash.spine.playback.PlaybackService
 
 private val SPEEDS = listOf(0.8f, 1.0f, 1.1f, 1.25f, 1.5f, 1.75f, 2.0f)
 

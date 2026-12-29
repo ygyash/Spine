@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.ui
+package io.github.ygyash.spine.ui
 
 import android.content.ComponentName
 import android.content.Context
@@ -11,8 +11,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
-import io.github.ygyash.epubaudio.playback.Catalog
-import io.github.ygyash.epubaudio.playback.PlaybackService
+import io.github.ygyash.spine.playback.Catalog
+import io.github.ygyash.spine.playback.PlaybackService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.playback
+package io.github.ygyash.spine.playback
 
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -6,7 +6,7 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import io.github.ygyash.epubaudio.data.Api
+import io.github.ygyash.spine.data.Api
 import okhttp3.Request
 import java.io.File
 import java.io.FileNotFoundException

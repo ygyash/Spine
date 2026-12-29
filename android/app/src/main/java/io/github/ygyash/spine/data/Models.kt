@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.data
+package io.github.ygyash.spine.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

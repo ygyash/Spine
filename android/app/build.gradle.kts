@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.ygyash.epubaudio"
+    namespace = "io.github.ygyash.spine"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.ygyash.epubaudio"
+        applicationId = "io.github.ygyash.spine"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

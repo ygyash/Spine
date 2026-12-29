@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.ui
+package io.github.ygyash.spine.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,8 +53,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.ygyash.epubaudio.data.BookDetail
-import io.github.ygyash.epubaudio.data.Chapter
+import io.github.ygyash.spine.data.BookDetail
+import io.github.ygyash.spine.data.Chapter
 import kotlinx.coroutines.delay
 
 @Composable

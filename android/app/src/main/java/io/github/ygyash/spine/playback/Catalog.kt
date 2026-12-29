@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.playback
+package io.github.ygyash.spine.playback
 
 import android.content.Context
 import android.os.Bundle
@@ -6,10 +6,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.session.MediaConstants
-import io.github.ygyash.epubaudio.data.Api
-import io.github.ygyash.epubaudio.data.BookDetail
-import io.github.ygyash.epubaudio.data.BookSummary
-import io.github.ygyash.epubaudio.data.Chapter
+import io.github.ygyash.spine.data.Api
+import io.github.ygyash.spine.data.BookDetail
+import io.github.ygyash.spine.data.BookSummary
+import io.github.ygyash.spine.data.Chapter
 
 /** Media IDs: "root", "book:<id>", "chapter:<bookId>:<index>". Shared by the app UI and Android Auto. */
 object Catalog {

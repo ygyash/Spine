@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "EpubAudio"
+rootProject.name = "Spine"
 include(":app")

@@ -1,6 +1,9 @@
-# epub-audiobook
+# Spine
 
-Turn an EPUB into an expressive audiobook in two steps:
+Turn EPUBs into narrated audiobooks: a self-hosted service that voices each
+chapter, and an Android app with a Spotify-style chapter player and Android
+Auto support. The engine underneath is the `epub-audiobook` Python tool, which
+works in two steps:
 
 1. **Direct**: read the book and write a narration script. Every passage gets a
    speaker, an emotion, a pace, a pitch, a loudness, the pause after it, and a
@@ -52,7 +55,7 @@ without HTTPS.
 ### 2. Install the app
 
 Each push to GitHub builds the app: open the repository's **Actions** tab,
-pick the latest **CI** run, and download **epub-audio-debug-apk**. Unzip it and
+pick the latest **CI** run, and download **spine-debug-apk**. Unzip it and
 install `app-debug.apk` on your phone (allow installs from your browser or
 file manager when Android asks). To build it yourself, open `android/` in
 Android Studio, or run `./gradlew assembleDebug` there.
@@ -62,7 +65,7 @@ Open the app, tap the settings icon, and enter the server address (for example
 
 ### 3. Use it
 
-- Tap any `.epub` in Files, Drive or your downloads and choose **EPUB Audio**,
+- Tap any `.epub` in Files, Drive or your downloads and choose **Spine**,
   or share an EPUB to it, or tap **Add EPUB** in the app.
 - The book appears in your library with its cover. Chapters fill in as the
   server narrates them; you can start chapter 1 while the rest are still being
@@ -76,7 +79,7 @@ Open the app, tap the settings icon, and enter the server address (for example
 
 ### Android Auto
 
-The app is an Android Auto media app: in the car, open **EPUB Audio** to see
+The app is an Android Auto media app: in the car, open **Spine** to see
 your books as a grid, pick one, then a chapter. Play, pause, skip and seek
 work from the car screen and steering wheel, and it resumes the last book.
 

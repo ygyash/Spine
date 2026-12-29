@@ -13,7 +13,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.EpubAudio"
+        android:theme="@style/Theme.Spine"
         android:usesCleartextTraffic="true">
 
         <!-- Makes the app show up in Android Auto as a media app. -->

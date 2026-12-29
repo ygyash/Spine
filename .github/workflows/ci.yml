@@ -32,7 +32,7 @@ jobs:
       - run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: epub-audio-debug-apk
+          name: spine-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
   docker:

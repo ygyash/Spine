@@ -1,14 +1,14 @@
-package io.github.ygyash.epubaudio.ui
+package io.github.ygyash.spine.ui
 
 import android.app.Application
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.ygyash.epubaudio.data.Api
-import io.github.ygyash.epubaudio.data.BookDetail
-import io.github.ygyash.epubaudio.data.BookSummary
-import io.github.ygyash.epubaudio.data.Prefs
+import io.github.ygyash.spine.data.Api
+import io.github.ygyash.spine.data.BookDetail
+import io.github.ygyash.spine.data.BookSummary
+import io.github.ygyash.spine.data.Prefs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

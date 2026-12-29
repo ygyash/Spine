@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.data
+package io.github.ygyash.spine.data
 
 import android.content.ContentResolver
 import android.content.Context

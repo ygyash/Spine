@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.ui
+package io.github.ygyash.spine.ui
 
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.background

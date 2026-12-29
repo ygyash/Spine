@@ -1,4 +1,4 @@
-package io.github.ygyash.epubaudio.playback
+package io.github.ygyash.spine.playback
 
 import android.app.PendingIntent
 import android.content.Intent
@@ -22,9 +22,9 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import io.github.ygyash.epubaudio.data.Api
-import io.github.ygyash.epubaudio.data.Prefs
-import io.github.ygyash.epubaudio.ui.MainActivity
+import io.github.ygyash.spine.data.Api
+import io.github.ygyash.spine.data.Prefs
+import io.github.ygyash.spine.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -304,7 +304,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     companion object {
-        const val CMD_SLEEP = "io.github.ygyash.epubaudio.SLEEP"
+        const val CMD_SLEEP = "io.github.ygyash.spine.SLEEP"
         const val ARG_MINUTES = "minutes"
         const val SLEEP_END_OF_CHAPTER = -1
     }
