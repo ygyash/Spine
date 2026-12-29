@@ -112,6 +112,11 @@ def cmd_voices(a) -> None:
             print("Full list: edge-tts --list-voices")
 
 
+def cmd_serve(a) -> None:
+    from .server import serve
+    serve(a.data, a.host, a.port, a.engine, a.voice, a.director, a.model_dir, a.quality)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="epub-audiobook",
                                 description="Turn an EPUB into an expressive audiobook: direct, then narrate.")
@@ -178,6 +183,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--model-dir")
     sp.add_argument("--quality", choices=["full", "int8"], default="full")
     sp.set_defaults(func=cmd_fetch)
+
+    sp = sub.add_parser("serve", help="run the service the Android app talks to (needs AUDIOBOOK_TOKEN)")
+    sp.add_argument("--data", default="library", help="folder for uploaded books and audio (default ./library)")
+    sp.add_argument("--host", default="0.0.0.0")
+    sp.add_argument("--port", type=int, default=8750)
+    sp.add_argument("--voice", help="narrator voice")
+    sp.add_argument("--director", choices=["heuristic", "claude"], default="heuristic")
+    engine_args(sp)
+    sp.set_defaults(func=cmd_serve)
 
     sp = sub.add_parser("voices", help="list voices for an engine")
     engine_args(sp)

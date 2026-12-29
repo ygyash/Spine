@@ -6,3 +6,12 @@ __pycache__/
 # narration output
 /mybook/
 work/
+.env
+library/
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml

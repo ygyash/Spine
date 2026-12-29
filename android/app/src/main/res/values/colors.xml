@@ -1,0 +1,5 @@
+<resources>
+    <color name="background">#FF121212</color>
+    <color name="icon_background">#FF1E1E1E</color>
+    <color name="accent">#FFFF8A3D</color>
+</resources>

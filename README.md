@@ -13,7 +13,96 @@ Turn an EPUB into an expressive audiobook in two steps:
 The script is plain JSON, so you can listen to a preview, fix a line, and
 narrate again. Only changed chapters are re-narrated.
 
-## Setup
+There are three ways to use it:
+
+- **Android app + your own server** (below): tap an EPUB on your phone, it
+  uploads to your server, chapters show up as they're narrated, and you listen
+  in a music-app style player that also works in Android Auto.
+- **Command line** on your computer: `epub-audiobook make book.epub -o mybook`.
+- **The service on its own**, through its small HTTP API.
+
+## Android app and server
+
+### 1. Run the server
+
+On any always-on machine (home PC, NAS, mini PC, cloud VM). With Docker:
+
+```bash
+echo "AUDIOBOOK_TOKEN=$(openssl rand -hex 24)" > .env    # the app needs this token
+docker compose up -d --build                             # serves on port 8750, books in ./library
+```
+
+Or without Docker:
+
+```bash
+pip install -e ".[kokoro,server]" && epub-audiobook fetch-models
+AUDIOBOOK_TOKEN=<long secret> epub-audiobook serve --data ./library --port 8750
+```
+
+Options: `--voice am_michael`, `--director claude` (then make Claude
+credentials available to the server), `--quality int8` for slower machines.
+One book is narrated at a time, chapter 1 first, so you can start listening
+within a minute or two. Interrupted work resumes when the server restarts.
+
+To reach it away from home, put the machine on [Tailscale](https://tailscale.com)
+(free for personal use) and use its Tailscale address in the app, or put it
+behind a Cloudflare Tunnel with HTTPS. Don't expose port 8750 to the internet
+without HTTPS.
+
+### 2. Install the app
+
+Each push to GitHub builds the app: open the repository's **Actions** tab,
+pick the latest **CI** run, and download **epub-audio-debug-apk**. Unzip it and
+install `app-debug.apk` on your phone (allow installs from your browser or
+file manager when Android asks). To build it yourself, open `android/` in
+Android Studio, or run `./gradlew assembleDebug` there.
+
+Open the app, tap the settings icon, and enter the server address (for example
+`http://192.168.1.20:8750`) and the token. **Test connection** checks both.
+
+### 3. Use it
+
+- Tap any `.epub` in Files, Drive or your downloads and choose **EPUB Audio**,
+  or share an EPUB to it, or tap **Add EPUB** in the app.
+- The book appears in your library with its cover. Chapters fill in as the
+  server narrates them; you can start chapter 1 while the rest are still being
+  made, and new chapters are added to the queue as they're ready.
+- The book page works like an album page: big play button that resumes where
+  you stopped, then the chapter list. The player has 10 s back, 30 s forward,
+  chapter skip, speed (0.8× to 2×) and a sleep timer (minutes or end of
+  chapter). Your place in every book is remembered.
+- Playback continues in the background with lock-screen and Bluetooth
+  controls.
+
+### Android Auto
+
+The app is an Android Auto media app: in the car, open **EPUB Audio** to see
+your books as a grid, pick one, then a chapter. Play, pause, skip and seek
+work from the car screen and steering wheel, and it resumes the last book.
+
+Android Auto only shows apps installed from the Play Store, unless you allow
+others once: in the Android Auto settings on your phone, tap **Version** ten
+times to unlock developer settings, open the three-dot menu, choose
+**Developer settings**, and turn on **Unknown sources**. Then reconnect to the
+car.
+
+### Server API
+
+All requests need `Authorization: Bearer <token>` (or `?token=` on audio and
+cover links).
+
+| Method | Path | |
+|---|---|---|
+| GET | `/api/health` | check the server and token |
+| POST | `/api/books` | upload, form field `file` (the same file twice gives the same book) |
+| GET | `/api/books` | library |
+| GET | `/api/books/{id}` | book with each chapter's status: queued, narrating, ready |
+| GET | `/api/books/{id}/cover` | cover image |
+| GET | `/api/books/{id}/chapters/{n}/audio` | chapter MP3, seekable |
+| GET | `/api/books/{id}/m4b` | the whole book once it's finished |
+| DELETE | `/api/books/{id}` | remove a book and its audio |
+
+## Command line setup
 
 Needs Python 3.10+ and ffmpeg (`brew install ffmpeg` or `sudo apt install ffmpeg`).
 
@@ -136,7 +225,7 @@ saved as they finish, so you can stop and resume.
 ## Tests
 
 ```bash
-pip install pytest && pytest -q        # offline: no network, keys or models needed
+pip install -e ".[server]" pytest && pytest -q     # offline: no network, keys or models needed
 python tests/make_sample_epub.py sample.epub && epub-audiobook make sample.epub -o sample
 ```
 

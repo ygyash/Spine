@@ -1,0 +1,14 @@
+services:
+  audiobook:
+    build: .
+    image: epub-audiobook
+    restart: unless-stopped
+    ports:
+      - "8750:8750"
+    environment:
+      # Put a long random secret in a .env file next to this file: AUDIOBOOK_TOKEN=...
+      AUDIOBOOK_TOKEN: ${AUDIOBOOK_TOKEN:?set AUDIOBOOK_TOKEN in .env}
+      # Extra options, e.g. "--voice am_michael" or "--director claude" (then also pass ANTHROPIC_API_KEY)
+      AUDIOBOOK_ARGS: ${AUDIOBOOK_ARGS:-}
+    volumes:
+      - ./library:/data
