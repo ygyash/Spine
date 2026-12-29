@@ -1,0 +1,36 @@
+# Spine on an Oracle Cloud Always Free ARM server (or any Linux box with a public IP).
+# setup.sh writes ../../.env with AUDIOBOOK_TOKEN and SPINE_HOST, then runs:
+#   docker compose -f deploy/oracle/docker-compose.yml --env-file .env up -d --build
+services:
+  audiobook:
+    build: ../..
+    image: spine-server
+    restart: unless-stopped
+    environment:
+      AUDIOBOOK_TOKEN: ${AUDIOBOOK_TOKEN:?set AUDIOBOOK_TOKEN in .env}
+      # 2 ARM cores: the smaller model narrates faster; the app only needs chapter MP3s.
+      AUDIOBOOK_ARGS: ${AUDIOBOOK_ARGS:---quality int8 --no-m4b}
+    volumes:
+      - ../../library:/data
+    expose:
+      - "8750"
+
+  # HTTPS in front of the server, with a free certificate for <your-ip>.sslip.io (no domain needed).
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - audiobook
+    environment:
+      SPINE_HOST: ${SPINE_HOST:?set SPINE_HOST in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

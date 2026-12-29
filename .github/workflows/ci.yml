@@ -45,3 +45,32 @@ jobs:
           docker run -d --name ab -p 8750:8750 -e AUDIOBOOK_TOKEN=ci-token-0123456789abcdef -e AUDIOBOOK_ARGS="--quality int8 --no-m4b" epub-audiobook
           for i in $(seq 1 30); do curl -sf localhost:8750/healthz && curl -sf -H "Authorization: Bearer ci-token-0123456789abcdef" localhost:8750/api/health && exit 0; sleep 2; done
           docker logs ab; exit 1
+
+  # Oracle's free servers are ARM: build and run the real image on an ARM runner, narrate the sample book.
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t spine-server .
+      - name: Oracle compose file is valid
+        run: AUDIOBOOK_TOKEN=x SPINE_HOST=example.sslip.io docker compose -f deploy/oracle/docker-compose.yml config -q
+      - name: Narrate the sample book on ARM
+        run: |
+          set -e
+          TOKEN=ci-token-0123456789abcdef
+          docker run -d --name spine -p 8750:8750 -e AUDIOBOOK_TOKEN=$TOKEN -e AUDIOBOOK_ARGS="--quality int8 --no-m4b" spine-server
+          for i in $(seq 1 60); do curl -sf localhost:8750/healthz && break; sleep 2; done
+          # the image has ebooklib and ffmpeg, so build the sample book inside it
+          docker run --rm -v "$PWD:/w" -w /tmp spine-server python /w/tests/make_sample_epub.py /w/sample.epub
+          ID=$(curl -sf -H "Authorization: Bearer $TOKEN" -F file=@sample.epub localhost:8750/api/books | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])")
+          START=$(date +%s)
+          for i in $(seq 1 120); do
+            STATUS=$(curl -sf -H "Authorization: Bearer $TOKEN" localhost:8750/api/books/$ID | python3 -c "import json,sys;b=json.load(sys.stdin);print(b['status'],b['chapters_ready'],b['chapters_total'])")
+            echo "$STATUS"
+            case "$STATUS" in ready*) break;; failed*) docker logs spine; exit 1;; esac
+            sleep 10
+          done
+          echo "narrated in $(( $(date +%s) - START ))s"
+          curl -sf -H "Authorization: Bearer $TOKEN" -o ch1.mp3 localhost:8750/api/books/$ID/chapters/1/audio
+          ls -l ch1.mp3
+          test "$(stat -c %s ch1.mp3)" -gt 100000

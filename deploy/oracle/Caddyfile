@@ -1,0 +1,3 @@
+{$SPINE_HOST} {
+	reverse_proxy audiobook:8750
+}

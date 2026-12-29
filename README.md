@@ -49,6 +49,41 @@ host sets it, and `/healthz` answers without a token for health checks.
 One book is narrated at a time, chapter 1 first, so you can start listening
 within a minute or two. Interrupted work resumes when the server restarts.
 
+#### Or run it free on Oracle Cloud
+
+Oracle Cloud's Always Free tier includes an ARM server with 2 cores and 12 GB
+of memory, which is enough for Spine. Narration there runs slower than on a
+desktop, but chapter 1 of a book is ready within minutes and the rest follow.
+
+1. **Sign up** at [cloud.oracle.com/free](https://cloud.oracle.com/free). Pick a
+   home region near you (for example India South, Hyderabad, or India West,
+   Mumbai): free servers only run in your home region, and it can't be changed later.
+2. **Create the server:** Compute → Instances → Create instance.
+   - Image: **Canonical Ubuntu 24.04**
+   - Shape: **Ampere, VM.Standard.A1.Flex**, 2 OCPUs and 12 GB memory
+   - Keep "assign a public IPv4 address" on, and download the SSH key it offers.
+   - If it says "out of host capacity", pick another availability domain or try again later.
+3. **Open the web ports:** on the instance page, open its subnet's **Security
+   List** and add two ingress rules: source `0.0.0.0/0`, TCP, destination port
+   `80`, and the same for `443`.
+4. **Run the setup** from your computer:
+
+   ```bash
+   ssh -i <downloaded-key> ubuntu@<server-ip>
+   curl -fsSL https://raw.githubusercontent.com/ygyash/Spine/main/deploy/oracle/setup.sh | bash
+   ```
+
+   It installs Docker, starts the server behind HTTPS with a free certificate
+   for `<your-ip>.sslip.io` (no domain needed), creates a token, and prints the
+   address and token at the end. The first build takes 10 to 20 minutes.
+5. Enter that address and token in the app's Settings.
+
+Run the same command again later to update to the newest code; your books and
+token stay. Oracle says it may reclaim free servers that stay idle for a week
+(low processor, network and memory use), so a server that narrates now and
+then is safer than one left unused for long. Your downloaded chapters stay on
+your phone either way.
+
 #### Or run it on Railway
 
 The repo is ready for [Railway](https://railway.com) (it has a `railway.toml`
