@@ -74,3 +74,31 @@ jobs:
           curl -sf -H "Authorization: Bearer $TOKEN" -o ch1.mp3 localhost:8750/api/books/$ID/chapters/1/audio
           ls -l ch1.mp3
           test "$(stat -c %s ch1.mp3)" -gt 100000
+
+  # The Mac setup script, run for real on an Apple Silicon runner, then narrate the sample book.
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run deploy/mac/setup.sh
+        run: SPINE_DIR="$PWD" SPINE_SKIP_PULL=1 SPINE_ARGS="--quality int8" bash deploy/mac/setup.sh
+      - name: Narrate the sample book through the running server
+        run: |
+          set -e
+          TOKEN=$(grep '^AUDIOBOOK_TOKEN=' .env | cut -d= -f2)
+          .venv/bin/python tests/make_sample_epub.py sample.epub
+          ID=$(curl -sf -H "Authorization: Bearer $TOKEN" -F file=@sample.epub localhost:8750/api/books | python3 -c "import json,sys;print(json.load(sys.stdin)['id'])")
+          START=$(date +%s)
+          for i in $(seq 1 90); do
+            STATUS=$(curl -sf -H "Authorization: Bearer $TOKEN" localhost:8750/api/books/$ID | python3 -c "import json,sys;b=json.load(sys.stdin);print(b['status'],b['chapters_ready'],b['chapters_total'])")
+            echo "$STATUS"
+            case "$STATUS" in ready*) break;; failed*) cat logs/server.log; exit 1;; esac
+            sleep 5
+          done
+          echo "narrated in $(( $(date +%s) - START ))s"
+          case "$STATUS" in ready*) ;; *) cat logs/server.log; exit 1;; esac
+          curl -sf -H "Authorization: Bearer $TOKEN" -o ch1.mp3 localhost:8750/api/books/$ID/chapters/1/audio
+          test "$(stat -f %z ch1.mp3)" -gt 100000
+      - name: Server log
+        if: always()
+        run: cat logs/server.log || true

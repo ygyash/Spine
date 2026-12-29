@@ -49,6 +49,32 @@ host sets it, and `/healthz` answers without a token for health checks.
 One book is narrated at a time, chapter 1 first, so you can start listening
 within a minute or two. Interrupted work resumes when the server restarts.
 
+#### Or run it on your Mac (free)
+
+Since the app keeps chapters on your phone, the Mac only needs to be on while
+a book is being narrated and downloaded. On Apple Silicon it narrates faster
+than the cloud options. You need [Homebrew](https://brew.sh); then, in Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ygyash/Spine/main/deploy/mac/setup.sh | bash
+```
+
+It installs Python, ffmpeg and the server into `~/spine`, creates a token,
+starts the server now and at every login, and prints the address and token for
+the app. If macOS asks whether Python may accept incoming connections, choose
+**Allow**. Run the same command again to update.
+
+- **Reaching it from the phone:** at home, use the `http://<mac-ip>:8750`
+  address it prints (phone and Mac on the same Wi-Fi). For a fixed address that
+  also works away from home, install [Tailscale](https://tailscale.com) (free
+  for personal use) on the Mac and the phone; the script then prints a
+  Tailscale address too.
+- **Sleep:** while a book is being narrated the server keeps the Mac from idle
+  sleep, but closing the lid still sleeps it (unless it's on power with an
+  external display). Narration picks up where it stopped when the Mac wakes.
+- **Logs and stopping:** logs are in `~/spine/logs/server.log`. To stop it for
+  good: `launchctl bootout gui/$(id -u)/io.github.ygyash.spine`.
+
 #### Or run it free on Oracle Cloud
 
 Oracle Cloud's Always Free tier includes an ARM server with 2 cores and 12 GB

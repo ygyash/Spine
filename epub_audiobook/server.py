@@ -22,6 +22,8 @@ import os
 import queue
 import secrets
 import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -96,6 +98,16 @@ def summary(st: dict) -> dict:
 # Background narration
 # --------------------------------------------------------------------------
 
+def keep_awake():
+    """On a Mac, stop idle sleep while a book is being narrated (the lid still sleeps it)."""
+    if sys.platform != "darwin" or not shutil.which("caffeinate"):
+        return None
+    try:
+        return subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+    except OSError:
+        return None
+
+
 class Narrator(threading.Thread):
     """One worker narrates one book at a time, chapter 1 first, so listening can start early."""
 
@@ -117,6 +129,7 @@ class Narrator(threading.Thread):
         while True:
             book_id = self.jobs.get()
             self.current = book_id
+            awake = keep_awake()
             try:
                 self.process(book_id)
             except Exception as e:  # noqa: BLE001
@@ -126,6 +139,8 @@ class Narrator(threading.Thread):
                 except Exception:  # noqa: BLE001
                     pass
             finally:
+                if awake is not None:
+                    awake.terminate()
                 self.current = None
                 if self.jobs.empty() and not self._engine_given:
                     self.engine = None  # free the voice model's memory while idle (saves cost on hosted servers)
