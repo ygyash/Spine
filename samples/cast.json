@@ -1,0 +1,20 @@
+{
+  "_help": "Edit 'voice' to pick a voice for a speaker (engine-specific name, e.g. am_adam for kokoro). Leave it empty to auto-assign by gender. 'narrator' reads narration and headings.",
+  "narrator": {
+    "voice": ""
+  },
+  "speakers": {
+    "Mira": {
+      "lines": 10,
+      "gender": "female",
+      "voice": "",
+      "note": ""
+    },
+    "Tomas": {
+      "lines": 5,
+      "gender": "male",
+      "voice": "",
+      "note": ""
+    }
+  }
+}

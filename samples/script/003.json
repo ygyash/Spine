@@ -1,0 +1,152 @@
+{
+ "index": 3,
+ "title": "Chapter 3",
+ "annotator": "heuristic",
+ "segments": [
+  {
+   "id": "c3-s1",
+   "text": "Chapter 3",
+   "kind": "heading",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "pace": "slow",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 1200,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s2",
+   "text": "Morning came gently, washing the island in pale gold light.",
+   "kind": "narration",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 550,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s3",
+   "text": "We did it,",
+   "kind": "thought",
+   "speaker": "Mira",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "soft",
+   "pause_after_ms": 150,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s4",
+   "text": "Mira thought.",
+   "kind": "narration",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 150,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s5",
+   "text": "We actually did it.",
+   "kind": "thought",
+   "speaker": "Mira",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "soft",
+   "pause_after_ms": 550,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s6",
+   "text": "The *Albatross* sat at anchor in the bay, her sails torn but her crew alive. Down on the quay, the sailors were laughing and embracing their families.",
+   "kind": "narration",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 1600,
+   "emphasis": [
+    "Albatross"
+   ],
+   "direction": ""
+  },
+  {
+   "id": "c3-s7",
+   "text": "Years later, when the lighthouse was automated and the keepers had gone, Mira would still walk the cliff path at dusk.",
+   "kind": "narration",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 550,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s8",
+   "text": "“Some nights,”",
+   "kind": "dialogue",
+   "speaker": "Mira",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 150,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s9",
+   "text": "she told her granddaughter,",
+   "kind": "narration",
+   "speaker": "narrator",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 150,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s10",
+   "text": "“I still hear that horn.”",
+   "kind": "dialogue",
+   "speaker": "Mira",
+   "emotion": "neutral",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 550,
+   "emphasis": [],
+   "direction": ""
+  },
+  {
+   "id": "c3-s11",
+   "text": "The old woman fell silent, and the two of them watched the beam turn, and turn, and turn.",
+   "kind": "narration",
+   "speaker": "narrator",
+   "emotion": "solemn",
+   "pace": "normal",
+   "pitch": "normal",
+   "volume": "normal",
+   "pause_after_ms": 550,
+   "emphasis": [],
+   "direction": ""
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "epub-audiobook"
+version = "0.1.0"
+description = "Turn an EPUB into an expressive audiobook: a direction step adds intonation, a narration step voices it."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "ebooklib>=0.18",
+  "beautifulsoup4>=4.12",
+  "lxml>=5",
+  "numpy>=1.26",
+  "soundfile>=0.12",
+]
+
+[project.optional-dependencies]
+kokoro = ["kokoro-onnx>=0.4"]
+edge = ["edge-tts>=7"]
+claude = ["anthropic>=0.80"]
+openai = ["openai>=1.60"]
+all = ["kokoro-onnx>=0.4", "edge-tts>=7", "anthropic>=0.80", "openai>=1.60"]
+
+[project.scripts]
+epub-audiobook = "epub_audiobook.cli:main"
+
+[tool.setuptools]
+packages = ["epub_audiobook"]
