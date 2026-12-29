@@ -11,9 +11,10 @@ RUN pip install --no-cache-dir ".[kokoro,server,claude]"
 
 # Voice model (about 340 MB) baked into the image so the container works offline.
 ENV EPUB_AUDIOBOOK_MODELS=/models
-RUN epub-audiobook fetch-models --model-dir /models
+RUN epub-audiobook fetch-models --model-dir /models && epub-audiobook fetch-models --model-dir /models --quality int8
 
 ENV AUDIOBOOK_DATA=/data
 VOLUME ["/data"]
 EXPOSE 8750
-CMD ["sh", "-c", "epub-audiobook serve --data ${AUDIOBOOK_DATA} --port 8750 --model-dir /models ${AUDIOBOOK_ARGS}"]
+# PORT is set by hosts like Railway; 8750 otherwise.
+CMD ["sh", "-c", "epub-audiobook serve --data ${AUDIOBOOK_DATA} --port ${PORT:-8750} --model-dir /models ${AUDIOBOOK_ARGS}"]

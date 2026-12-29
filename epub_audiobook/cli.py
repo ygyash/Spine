@@ -114,7 +114,7 @@ def cmd_voices(a) -> None:
 
 def cmd_serve(a) -> None:
     from .server import serve
-    serve(a.data, a.host, a.port, a.engine, a.voice, a.director, a.model_dir, a.quality)
+    serve(a.data, a.host, a.port, a.engine, a.voice, a.director, a.model_dir, a.quality, make_m4b=not a.no_m4b)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -190,6 +190,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8750)
     sp.add_argument("--voice", help="narrator voice")
     sp.add_argument("--director", choices=["heuristic", "claude"], default="heuristic")
+    sp.add_argument("--no-m4b", action="store_true",
+                    help="skip the whole-book M4B (the app only needs chapter MP3s; halves storage)")
     engine_args(sp)
     sp.set_defaults(func=cmd_serve)
 

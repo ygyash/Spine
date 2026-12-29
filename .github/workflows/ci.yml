@@ -42,6 +42,6 @@ jobs:
       - run: docker build -t epub-audiobook .
       - name: Smoke test the image
         run: |
-          docker run -d --name ab -p 8750:8750 -e AUDIOBOOK_TOKEN=ci epub-audiobook
-          for i in $(seq 1 30); do curl -sf -H "Authorization: Bearer ci" localhost:8750/api/health && exit 0; sleep 2; done
+          docker run -d --name ab -p 8750:8750 -e AUDIOBOOK_TOKEN=ci-token-0123456789abcdef -e AUDIOBOOK_ARGS="--quality int8 --no-m4b" epub-audiobook
+          for i in $(seq 1 30); do curl -sf localhost:8750/healthz && curl -sf -H "Authorization: Bearer ci-token-0123456789abcdef" localhost:8750/api/health && exit 0; sleep 2; done
           docker logs ab; exit 1

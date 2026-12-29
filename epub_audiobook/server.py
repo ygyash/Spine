@@ -100,11 +100,13 @@ class Narrator(threading.Thread):
     """One worker narrates one book at a time, chapter 1 first, so listening can start early."""
 
     def __init__(self, lib: Library, engine_name: str, voice: str | None, director: str,
-                 model_dir: str | None, quality: str, engine=None):
+                 model_dir: str | None, quality: str, engine=None, make_m4b: bool = True):
         super().__init__(daemon=True, name="narrator")
         self.lib, self.engine_name, self.voice, self.director = lib, engine_name, voice, director
         self.model_dir, self.quality = model_dir, quality
         self.engine = engine
+        self._engine_given = engine is not None
+        self.make_m4b = make_m4b
         self.jobs: "queue.Queue[str]" = queue.Queue()
         self.current: str | None = None
 
@@ -125,6 +127,8 @@ class Narrator(threading.Thread):
                     pass
             finally:
                 self.current = None
+                if self.jobs.empty() and not self._engine_given:
+                    self.engine = None  # free the voice model's memory while idle (saves cost on hosted servers)
                 d = self.lib.root / "books" / book_id
                 try:
                     if json.loads((d / "state.json").read_text())["status"] == "deleted":
@@ -182,8 +186,9 @@ class Narrator(threading.Thread):
             encode_mp3(flac, mp3, meta, n, total, sc.title, cover, opts.bitrate)
             import soundfile as sf
             self.lib.update_chapter(book_id, sc.index, status="ready", duration=round(sf.info(str(flac)).duration, 2))
-        build_m4b([(sc.title, d / "work" / f"{sc.index:03d}.flac") for sc in scripts], d / "book.m4b", meta, cover,
-                  opts.bitrate)
+        if self.make_m4b:
+            build_m4b([(sc.title, d / "work" / f"{sc.index:03d}.flac") for sc in scripts], d / "book.m4b", meta,
+                      cover, opts.bitrate)
         shutil.rmtree(d / "work", ignore_errors=True)
         self.lib.update(book_id, status="ready", finished=time.time())
 
@@ -194,9 +199,9 @@ class Narrator(threading.Thread):
 
 def create_app(data_dir: str | Path, token: str | None, engine: str = "kokoro", voice: str | None = None,
                director: str = "heuristic", model_dir: str | None = None, quality: str = "full",
-               engine_obj=None, start_worker: bool = True) -> FastAPI:
+               engine_obj=None, start_worker: bool = True, make_m4b: bool = True) -> FastAPI:
     lib = Library(Path(data_dir))
-    worker = Narrator(lib, engine, voice, director, model_dir, quality, engine=engine_obj)
+    worker = Narrator(lib, engine, voice, director, model_dir, quality, engine=engine_obj, make_m4b=make_m4b)
     @asynccontextmanager
     async def lifespan(_app):
         if start_worker:
@@ -216,6 +221,11 @@ def create_app(data_dir: str | Path, token: str | None, engine: str = "kokoro", 
         given = header[7:] if header.lower().startswith("bearer ") else request.query_params.get("token", "")
         if not secrets.compare_digest(given.encode(), token.encode()):
             raise HTTPException(401, "Missing or wrong token")
+
+    @app.get("/healthz")
+    def healthz():
+        """No token needed: lets a host like Railway check the server is up. Reveals nothing."""
+        return {"ok": True}
 
     @app.get("/api/health")
     def health(_: None = Depends(auth)):
@@ -308,12 +318,15 @@ def create_app(data_dir: str | Path, token: str | None, engine: str = "kokoro", 
 
 
 def serve(data: str, host: str, port: int, engine: str, voice: str | None, director: str,
-          model_dir: str | None, quality: str) -> None:
+          model_dir: str | None, quality: str, make_m4b: bool = True) -> None:
     import uvicorn
     token = os.environ.get("AUDIOBOOK_TOKEN")
     if not token and os.environ.get("AUDIOBOOK_ALLOW_NO_TOKEN") != "1":
         raise SystemExit("Set AUDIOBOOK_TOKEN to a long random secret first (the app sends it with every request). "
                          "For a quick local test only, AUDIOBOOK_ALLOW_NO_TOKEN=1 turns the check off.")
-    app = create_app(data, token, engine, voice, director, model_dir, quality)
-    print(f"library: {Path(data).resolve()}  engine: {engine}  director: {director}")
+    if len(token or "") < 16 and os.environ.get("AUDIOBOOK_ALLOW_NO_TOKEN") != "1":
+        raise SystemExit("AUDIOBOOK_TOKEN is too short; use at least 16 random characters.")
+    port = int(os.environ.get("PORT", port))  # hosts like Railway choose the port
+    app = create_app(data, token, engine, voice, director, model_dir, quality, make_m4b=make_m4b)
+    print(f"library: {Path(data).resolve()}  engine: {engine}  director: {director}  port: {port}")
     uvicorn.run(app, host=host, port=port)

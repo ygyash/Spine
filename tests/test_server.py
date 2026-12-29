@@ -57,3 +57,16 @@ def test_upload_narrate_stream(tmp_path):
         assert client.delete(f"/api/books/{book['id']}", headers=H).status_code == 200
         assert client.get("/api/books", headers=H).json() == []
         assert client.get("/api/books/../../etc", headers=H).status_code == 404
+
+
+def test_healthz_needs_no_token_and_m4b_can_be_skipped(tmp_path):
+    epub = tmp_path / "s.epub"
+    make(str(epub))
+    app = create_app(tmp_path / "lib", TOKEN, engine_obj=SineEngine(), make_m4b=False)
+    with TestClient(app) as client:
+        assert client.get("/healthz").json() == {"ok": True}
+        book = client.post("/api/books", headers=H,
+                           files={"file": ("s.epub", epub.read_bytes(), "application/epub+zip")}).json()
+        done = wait_ready(client, book["id"])
+        assert done["status"] == "ready" and not done["has_m4b"]
+        assert not (tmp_path / "lib" / "books" / book["id"] / "work").exists()

@@ -43,11 +43,35 @@ AUDIOBOOK_TOKEN=<long secret> epub-audiobook serve --data ./library --port 8750
 ```
 
 Options: `--voice am_michael`, `--director claude` (then make Claude
-credentials available to the server), `--quality int8` for slower machines.
+credentials available to the server), `--quality int8` for slower machines,
+`--no-m4b` to skip the whole-book file. The server listens on `$PORT` when a
+host sets it, and `/healthz` answers without a token for health checks.
 One book is narrated at a time, chapter 1 first, so you can start listening
 within a minute or two. Interrupted work resumes when the server restarts.
 
-To reach it away from home, put the machine on [Tailscale](https://tailscale.com)
+#### Or run it on Railway
+
+The repo is ready for [Railway](https://railway.com) (it has a `railway.toml`
+and the Dockerfile reads Railway's `PORT`). In the Railway dashboard:
+
+1. **New Project → Deploy from GitHub repo**, pick `Spine`. Railway builds the
+   Dockerfile (the first build takes a few minutes; it downloads the voice model).
+2. In the service's **Variables**, add
+   - `AUDIOBOOK_TOKEN` = a long random secret (for example the output of `openssl rand -hex 24`)
+   - `AUDIOBOOK_ARGS` = `--quality int8 --no-m4b` (smaller model, and no whole-book M4B, which the app doesn't use)
+3. Add a **Volume** to the service with mount path `/data`, so books survive redeploys.
+4. **Settings → Networking → Generate Domain**, and put that `https://…up.railway.app`
+   address and the token in the app's Settings.
+
+Railway needs the Hobby plan ($5 a month, which includes $5 of usage); the
+free plan's 0.5 GB memory is too small for the voice model. Narration is the
+expensive part: as a rough estimate from Railway's per-second prices, a
+10-hour book costs about 50 US cents of compute. The server frees the voice
+model when it's idle, so an idle server costs little. Each 10-hour book takes
+about 300 MB of the Hobby plan's 5 GB volume. Pushes to `main` redeploy
+automatically.
+
+To reach a home server away from home, put the machine on [Tailscale](https://tailscale.com)
 (free for personal use) and use its Tailscale address in the app, or put it
 behind a Cloudflare Tunnel with HTTPS. Don't expose port 8750 to the internet
 without HTTPS.
