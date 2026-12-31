@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.GraphicEq
@@ -73,7 +74,10 @@ fun BookScreen(
     val playing by player.state.collectAsStateWithLifecycle()
 
     // Poll while the server is still narrating, so new chapters appear by themselves.
-    LaunchedEffect(bookId) {
+    // Try again (when the server can't be reached) bumps retry, which restarts this right away.
+    var retry by remember(bookId) { mutableStateOf(0) }
+    var checking by remember(bookId) { mutableStateOf(false) }
+    LaunchedEffect(bookId, retry) {
         while (true) {
             try {
                 book = vm.book(bookId)
@@ -81,6 +85,7 @@ fun BookScreen(
             } catch (e: Exception) {
                 error = e.message
             }
+            checking = false
             onPhone = vm.downloaded(bookId)
             val allHere = book?.let { b -> b.chapters.filter { it.isReady }.all { it.index in onPhone } } ?: false
             delay(if (book?.isFinished == true && allHere) 60_000 else 4_000)
@@ -110,6 +115,9 @@ fun BookScreen(
                     onPlay = { if (isThisBook) player.togglePlay() else player.playBook(b.id) },
                     onDelete = { confirmDelete = true },
                 )
+            }
+            if (b.offline && !b.isFinished) {
+                item { ServerUnreachable(checking = checking, onRetry = { checking = true; retry++ }) }
             }
             items(b.chapters, key = { it.index }) { ch ->
                 ChapterRow(
@@ -196,7 +204,7 @@ private fun Header(
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (!book.isFinished) {
+                if (!book.isFinished && !book.offline) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
@@ -259,5 +267,23 @@ private fun ChapterRow(chapter: Chapter, isCurrent: Boolean, downloaded: Boolean
             Icon(Icons.Filled.DownloadDone, contentDescription = "On your phone", tint = Accent,
                 modifier = Modifier.size(18.dp))
         }
+    }
+}
+
+/** Shown instead of "Narrating" when the server doesn't answer: we can't tell what it's doing. */
+@Composable
+private fun ServerUnreachable(checking: Boolean, onRetry: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(Icons.Filled.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+        Column(Modifier.weight(1f)) {
+            Text("Can't reach your server", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text("Narration shows here again once it answers. Chapters on your phone still play.",
+                style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
+        TextButton(onClick = onRetry, enabled = !checking) { Text(if (checking) "Checking…" else "Try again") }
     }
 }
