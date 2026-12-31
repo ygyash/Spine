@@ -38,41 +38,67 @@ jobs:
           name: spine-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-  # Each push to main that changes the app publishes a release, so this link always gets the newest app:
+  # Releases come from release branches, never from main. Cut release/<major>.<minor> (for example
+  # release/0.4) from main and push it: that publishes app-v0.4.0. Each later push to the same branch
+  # publishes the next patch (0.4.1, 0.4.2, ...). Pushes to main and pull requests only build and test.
+  # The newest version is marked latest, so this link always gets the newest app:
   # https://github.com/<owner>/Spine/releases/latest/download/Spine.apk
   release:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/')
     needs: [android, python]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Did this push change the app?
-        id: changed
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD | grep -q '^android/'; then
-            echo "app=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "app=false" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/download-artifact@v4
-        if: steps.changed.outputs.app == 'true'
-        with:
-          name: spine-debug-apk
-      - name: Publish release
-        if: steps.changed.outputs.app == 'true'
+      - name: Work out the version
+        id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
         run: |
-          mv app-debug.apk Spine.apk
-          TAG="app-v0.3.${{ github.run_number }}"
-          gh release create "$TAG" Spine.apk \
-            --title "Spine app 0.3.${{ github.run_number }}" \
-            --notes "Android app built from ${GITHUB_SHA::7}. Install Spine.apk on your phone; it updates over the previous version. Fixed link to the newest app: https://github.com/${{ github.repository }}/releases/latest/download/Spine.apk" \
-            --latest
+          MINOR="${BRANCH#release/}"
+          if ! [[ "$MINOR" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Name release branches release/<major>.<minor>, like release/0.4 (this one is $BRANCH)"
+            exit 1
+          fi
+          # Versions already released, from tags like app-v0.4.1
+          TAGS=$(gh api "repos/${{ github.repository }}/git/matching-refs/tags/app-v" --jq '.[].ref | sub("^refs/tags/app-v"; "")')
+          LAST=$(printf '%s\n' "$TAGS" | { grep -E "^${MINOR//./\\.}\.[0-9]+$" || true; } | sort -V | tail -1)
+          if [ -n "$LAST" ]; then PATCH=$(( ${LAST##*.} + 1 )); else PATCH=0; fi
+          VERSION="$MINOR.$PATCH"
+          # A fix on an older release branch must not take the latest link away from a newer one.
+          NEWEST=$(printf '%s\n%s\n' "$TAGS" "$VERSION" | { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -V | tail -1)
+          if [ "$NEWEST" = "$VERSION" ]; then LATEST=true; else LATEST=false; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          echo "Publishing $VERSION from $BRANCH (latest: $LATEST)"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the app
+        working-directory: android
+        env:
+          SPINE_VERSION_NAME: ${{ steps.version.outputs.version }}
+        run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          LATEST: ${{ steps.version.outputs.latest }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Spine.apk
+          gh release create "app-v$VERSION" Spine.apk \
+            --target "$GITHUB_SHA" \
+            --title "Spine app $VERSION" \
+            --notes "Android app built from $BRANCH at ${GITHUB_SHA::7}. Install Spine.apk on your phone; it updates over the previous version. Fixed link to the newest app: https://github.com/${{ github.repository }}/releases/latest/download/Spine.apk" \
+            --latest="$LATEST"
 
   docker:
     runs-on: ubuntu-latest

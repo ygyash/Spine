@@ -16,7 +16,9 @@ android {
         // GitHub builds number themselves, so each release installs as an update.
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = 100 + (run ?: 0)
-        versionName = if (run != null) "0.3.$run" else "0.3.0-dev"
+        // Release builds get their name (for example 0.4.1) from the release branch; see ci.yml.
+        versionName = System.getenv("SPINE_VERSION_NAME")
+            ?: if (run != null) "0.0.$run-dev" else "0.0.0-dev"
     }
 
     signingConfigs {

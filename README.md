@@ -145,7 +145,7 @@ Download the newest app on your phone:
 **https://github.com/ygyash/Spine/releases/latest/download/Spine.apk**
 
 Open the downloaded file to install it (Android asks once to allow installs
-from your browser or file app). Every change to the app publishes a new
+from your browser or file app). Each new version of the app is published as a
 [release](https://github.com/ygyash/Spine/releases), and the same link always
 gives the newest one; installing it updates the app in place and keeps your
 books. To build it yourself, open `android/` in Android Studio, or run
@@ -157,6 +157,27 @@ others, sign it with a private key instead.
 
 Open the app, tap the settings icon, and enter the server address (for example
 `http://192.168.1.20:8750`) and the token. **Test connection** checks both.
+
+#### Releasing a new version of the app
+
+Releases come from release branches, not from `main`. Merging to `main` builds
+and tests the app but publishes nothing. When `main` is ready, cut a branch
+named `release/<major>.<minor>` from it and push it:
+
+```sh
+git checkout main && git pull
+git checkout -b release/0.4
+git push -u origin release/0.4
+```
+
+GitHub then builds the APK and publishes release `app-v0.4.0`, marked as the
+latest, so the download link above gives it. To ship a fix in that version,
+merge it to `main`, cherry-pick it onto `release/0.4` and push: each push to the
+branch publishes the next patch (`app-v0.4.1`, `app-v0.4.2`, ...). For the next
+version, cut `release/0.5` from `main`. A fix pushed to an older release branch
+is published too, but the latest link stays on the newest version. Builds from
+`main` and pull requests are kept as the `spine-debug-apk`
+artifact on their run in the Actions tab.
 
 ### 3. Use it
 
