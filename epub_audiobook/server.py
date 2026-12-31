@@ -84,6 +84,17 @@ class Library:
     def all_ids(self) -> list[str]:
         return [p.parent.name for p in (self.root / "books").glob("*/state.json")]
 
+    def reset_interrupted(self, book_id: str) -> None:
+        """After a restart nothing is narrating yet: put back to queued what a stopped run left as in progress."""
+        with STATE_LOCK:
+            st = self.state(book_id)
+            if st["status"] in ("directing", "narrating"):
+                st["status"] = "queued"
+            for c in st["chapters"]:
+                if c["status"] == "narrating":
+                    c["status"] = "queued"
+            self.save(st)
+
 
 def summary(st: dict) -> dict:
     ready = sum(1 for c in st["chapters"] if c["status"] == "ready")
@@ -225,6 +236,7 @@ def create_app(data_dir: str | Path, token: str | None, engine: str = "kokoro", 
             worker.start()
             for book_id in sorted(lib.all_ids(), key=lambda i: lib.state(i).get("created", 0)):
                 if lib.state(book_id)["status"] not in ("ready", "deleted"):
+                    lib.reset_interrupted(book_id)
                     worker.submit(book_id)
         yield
 

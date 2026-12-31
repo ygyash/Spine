@@ -86,3 +86,28 @@ def test_worker_survives_an_engine_that_exits(tmp_path):
                            files={"file": ("s.epub", epub.read_bytes(), "application/epub+zip")}).json()
         done = wait_ready(client, book["id"])
         assert done["status"] == "failed" and "model files" in done["error"]
+
+
+def test_restart_clears_narrating_left_by_a_stopped_run(tmp_path):
+    """A server stopped mid-chapter must not report that chapter as narrating after it starts again."""
+    epub = tmp_path / "s.epub"
+    make(str(epub))
+    app = create_app(tmp_path / "lib", TOKEN, engine_obj=SineEngine(), start_worker=False)
+    with TestClient(app) as client:
+        book = client.post("/api/books", headers=H,
+                           files={"file": ("s.epub", epub.read_bytes(), "application/epub+zip")}).json()
+    lib = app.state.lib
+    lib.update(book["id"], status="narrating")
+    lib.update_chapter(book["id"], 1, status="ready", duration=1.0)
+    lib.update_chapter(book["id"], 2, status="narrating")
+
+    # Started again; keep the narrator from picking the book up, so we see what startup left.
+    restarted = create_app(tmp_path / "lib", TOKEN, engine_obj=SineEngine())
+    submitted = []
+    restarted.state.worker.start = lambda: None
+    restarted.state.worker.submit = submitted.append
+    with TestClient(restarted) as client:
+        b = client.get(f"/api/books/{book['id']}", headers=H).json()
+    assert submitted == [book["id"]]
+    assert b["status"] == "queued"
+    assert [c["status"] for c in b["chapters"]] == ["ready", "queued", "queued"]

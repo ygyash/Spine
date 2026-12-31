@@ -127,7 +127,7 @@ fun LibraryScreen(
                     }
                 }
                 items(books, key = { it.id }) { book ->
-                    BookTile(book, vm.coverUrl(book), vm.downloaded(book.id).size) { onOpenBook(book.id) }
+                    BookTile(book, vm.coverUrl(book), vm.downloaded(book.id).size, offline) { onOpenBook(book.id) }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(72.dp)) }
             }
@@ -136,7 +136,7 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun BookTile(book: BookSummary, coverUrl: String?, onPhone: Int, onClick: () -> Unit) {
+private fun BookTile(book: BookSummary, coverUrl: String?, onPhone: Int, offline: Boolean, onClick: () -> Unit) {
     Column(Modifier.clickable(onClick = onClick)) {
         Cover(coverUrl, book.title, RoundedCornerShape(8.dp), Modifier.fillMaxWidth().aspectRatio(2f / 3f))
         Spacer(Modifier.height(8.dp))
@@ -150,7 +150,9 @@ private fun BookTile(book: BookSummary, coverUrl: String?, onPhone: Int, onClick
                 progress = { if (book.chaptersTotal == 0) 0f else book.chaptersReady / book.chaptersTotal.toFloat() },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text("${statusLabel(book.status)} · ${book.chaptersReady}/${book.chaptersTotal}",
+            // Offline, this is the saved list: don't claim the server is narrating.
+            val label = if (offline) "Server not reachable" else statusLabel(book.status)
+            Text("$label · ${book.chaptersReady}/${book.chaptersTotal}",
                 style = MaterialTheme.typography.labelSmall, color = Muted)
         } else if (book.status == "failed") {
             Text("Narration failed", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)

@@ -2,6 +2,7 @@ package io.github.ygyash.spine.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @Serializable
 data class BookSummary(
@@ -43,6 +44,8 @@ data class BookDetail(
     @SerialName("duration_ready") val durationReady: Double = 0.0,
     @SerialName("has_m4b") val hasM4b: Boolean = false,
     val chapters: List<Chapter> = emptyList(),
+    /** True when the server didn't answer and this is the copy saved on the phone. Never saved or sent. */
+    @Transient val offline: Boolean = false,
 ) {
     val isFinished: Boolean get() = status == "ready" || status == "failed"
 }

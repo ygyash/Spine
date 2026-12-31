@@ -72,8 +72,17 @@ class Library private constructor(context: Context) {
             withContext(Dispatchers.IO) { File(bookDir(id), "book.json").writeText(json.encodeToString(detail)) }
         }
     } catch (e: Exception) {
-        cachedBook(id) ?: throw e
+        cachedBook(id)?.asOffline() ?: throw e
     }
+
+    /**
+     * The saved copy may have been written mid-narration. With the server unreachable we can't know what it's
+     * doing, so don't show anything as narrating: unfinished chapters read as not ready yet.
+     */
+    private fun BookDetail.asOffline(): BookDetail = copy(
+        offline = true,
+        chapters = chapters.map { if (it.status == "narrating") it.copy(status = "queued") else it },
+    )
 
     suspend fun saveBooks(list: List<BookSummary>) = withContext(Dispatchers.IO) {
         root.mkdirs()
