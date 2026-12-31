@@ -62,7 +62,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             _offline.value = result.offline
             _error.value = null
             // New chapters on the server that aren't on the phone yet: fetch them now.
-            if (!result.offline && result.books.any { library.downloaded(it.id).size < it.chaptersReady }) {
+            if (!result.offline && result.books.any { library.settled(it.id) < it.chaptersReady }) {
                 SyncWorker.runNow(getApplication())
             }
         } catch (e: Exception) {
@@ -81,6 +81,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun book(id: String): BookDetail = library.book(id)
 
     fun downloaded(id: String): Set<Int> = library.downloaded(id)
+
+    /** Chapters whose audio was removed from the phone; they stream from the server if played. */
+    fun cleared(id: String): Set<Int> = library.cleared(id)
+
+    /** Removes these chapters' audio from the phone (the book stays on the server). */
+    fun removeFromPhone(bookId: String, chapters: Collection<Int>) {
+        chapters.forEach { library.clear(bookId, it) }
+    }
+
+    /** Puts removed chapters back on the download list and starts downloading them. */
+    fun downloadAgain(bookId: String, chapters: Collection<Int>) {
+        chapters.forEach { library.restore(bookId, it) }
+        SyncWorker.runNow(getApplication())
+    }
 
     // Covers come through the app's own provider, which keeps a copy on the phone for offline use.
     private fun cover(id: String): String = ArtworkProvider.uri(getApplication(), id).toString()
@@ -123,6 +137,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.token = token
         _configured.value = prefs.isConfigured
         refresh()
+    }
+
+    fun setClearAfterPlaying(value: Boolean) {
+        prefs.clearAfterPlaying = value
     }
 
     fun setWifiOnly(value: Boolean) {

@@ -7,6 +7,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -50,6 +51,7 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var library: Library
     private var sleepJob: Job? = null
     private var pauseAtChapterEnd = false
+    private var currentChapterId: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -76,6 +78,9 @@ class PlaybackService : MediaLibraryService() {
             override fun onIsPlayingChanged(isPlaying: Boolean) = savePosition()
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // Moving on by itself means the previous chapter was heard to the end.
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) currentChapterId?.let { chapterFinished(it) }
+                currentChapterId = mediaItem?.mediaId
                 savePosition()
                 if (pauseAtChapterEnd && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                     pauseAtChapterEnd = false
@@ -85,7 +90,15 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) appendNewChapters(true)
+                if (playbackState == Player.STATE_ENDED) {
+                    player.currentMediaItem?.mediaId?.let { chapterFinished(it) }
+                    appendNewChapters(true)
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                // Replaying a chapter whose file was removed after it finished: stream it instead.
+                if (streamRemovedChapters(includeCurrent = true)) player.prepare()
             }
 
             override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
@@ -148,6 +161,35 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** A chapter played to the end: take its audio off the phone, unless that's switched off in Settings. */
+    private fun chapterFinished(mediaId: String) {
+        if (!prefs.clearAfterPlaying) return
+        val (bookId, index) = Catalog.parseChapter(mediaId) ?: return
+        library.clear(bookId, index)
+        streamRemovedChapters()
+    }
+
+    /**
+     * Queued chapters whose file has been removed from the phone play from the server instead, so the
+     * player doesn't fail when it reaches them. The chapter playing right now keeps its open file;
+     * if it's started again after its file is gone, [Player.Listener.onPlayerError] switches it.
+     */
+    private fun streamRemovedChapters(includeCurrent: Boolean = false): Boolean {
+        var changed = false
+        for (i in 0 until player.mediaItemCount) {
+            if (i == player.currentMediaItemIndex && !includeCurrent) continue
+            val item = player.getMediaItemAt(i)
+            val uri = item.localConfiguration?.uri ?: continue
+            if (uri.scheme != "file" || java.io.File(uri.path ?: continue).exists()) continue
+            val (bookId, index) = Catalog.parseChapter(item.mediaId) ?: continue
+            val book = library.cachedBook(bookId) ?: continue
+            val chapter = book.chapters.firstOrNull { it.index == index } ?: continue
+            player.replaceMediaItem(i, Catalog.chapterItem(this, api, book, chapter))
+            changed = true
+        }
+        return changed
+    }
+
     /** The server narrates while you listen; add chapters that became ready since the queue was built. */
     private fun appendNewChapters(playIfAdded: Boolean) {
         val last = player.currentMediaItem?.mediaId?.let { Catalog.parseChapter(it) } ?: return
@@ -206,6 +248,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
                 .add(SessionCommand(CMD_SLEEP, Bundle.EMPTY))
+                .add(SessionCommand(CMD_FILES_REMOVED, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(commands)
@@ -220,6 +263,10 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<SessionResult> {
             if (customCommand.customAction == CMD_SLEEP) {
                 setSleepTimer(args.getInt(ARG_MINUTES, 0))
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (customCommand.customAction == CMD_FILES_REMOVED) {
+                streamRemovedChapters()
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             return super.onCustomCommand(session, controller, customCommand, args)
@@ -309,6 +356,8 @@ class PlaybackService : MediaLibraryService() {
     companion object {
         const val CMD_SLEEP = "io.github.ygyash.spine.SLEEP"
         const val ARG_MINUTES = "minutes"
+        /** The app removed chapter files from the phone; switch any queued ones to streaming. */
+        const val CMD_FILES_REMOVED = "io.github.ygyash.spine.FILES_REMOVED"
         const val SLEEP_END_OF_CHAPTER = -1
     }
 }

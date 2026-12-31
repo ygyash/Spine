@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.MoreVert
@@ -70,6 +72,7 @@ fun BookScreen(
     var error by remember(bookId) { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var onPhone by remember(bookId) { mutableStateOf(vm.downloaded(bookId)) }
+    var removed by remember(bookId) { mutableStateOf(vm.cleared(bookId)) }
     val playing by player.state.collectAsStateWithLifecycle()
 
     // Poll while the server is still narrating, so new chapters appear by themselves.
@@ -82,7 +85,10 @@ fun BookScreen(
                 error = e.message
             }
             onPhone = vm.downloaded(bookId)
-            val allHere = book?.let { b -> b.chapters.filter { it.isReady }.all { it.index in onPhone } } ?: false
+            removed = vm.cleared(bookId)
+            val allHere = book?.let { b ->
+                b.chapters.filter { it.isReady }.all { it.index in onPhone || it.index in removed }
+            } ?: false
             delay(if (book?.isFinished == true && allHere) 60_000 else 4_000)
         }
     }
@@ -97,6 +103,21 @@ fun BookScreen(
         val tint = rememberCoverColor(cover)
         val saved = vm.prefs.position(b.id)
         val isThisBook = playing.bookId == b.id
+        val playingChapter = if (isThisBook) playing.chapterIndex else null
+        fun refreshFiles() {
+            onPhone = vm.downloaded(b.id)
+            removed = vm.cleared(b.id)
+        }
+        fun removeFromPhone(chapters: Collection<Int>) {
+            // The chapter playing right now keeps its file; it's removed once it finishes.
+            vm.removeFromPhone(b.id, chapters.filter { it != playingChapter })
+            player.filesRemoved()
+            refreshFiles()
+        }
+        fun downloadAgain(chapters: Collection<Int>) {
+            vm.downloadAgain(b.id, chapters)
+            refreshFiles()
+        }
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
                 Header(
@@ -109,6 +130,10 @@ fun BookScreen(
                     onBack = onBack,
                     onPlay = { if (isThisBook) player.togglePlay() else player.playBook(b.id) },
                     onDelete = { confirmDelete = true },
+                    canRemoveAudio = onPhone.any { it != playingChapter },
+                    canDownloadAgain = removed.isNotEmpty(),
+                    onRemoveAudio = { removeFromPhone(b.chapters.filter { it.isReady }.map { it.index }) },
+                    onDownloadAgain = { downloadAgain(removed) },
                 )
             }
             items(b.chapters, key = { it.index }) { ch ->
@@ -116,7 +141,10 @@ fun BookScreen(
                     chapter = ch,
                     isCurrent = isThisBook && playing.chapterIndex == ch.index,
                     downloaded = ch.index in onPhone,
+                    removed = ch.index in removed && ch.index !in onPhone,
                     onClick = { if (ch.isReady) player.playChapter(b.id, ch.index) },
+                    onRemove = { removeFromPhone(listOf(ch.index)) },
+                    onDownloadAgain = { downloadAgain(listOf(ch.index)) },
                 )
             }
             item { Spacer(Modifier.height(24.dp)) }
@@ -146,6 +174,10 @@ private fun Header(
     onBack: () -> Unit,
     onPlay: () -> Unit,
     onDelete: () -> Unit,
+    canRemoveAudio: Boolean,
+    canDownloadAgain: Boolean,
+    onRemoveAudio: () -> Unit,
+    onDownloadAgain: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     Column(
@@ -161,6 +193,20 @@ private fun Header(
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (canRemoveAudio) {
+                        DropdownMenuItem(
+                            text = { Text("Remove audio from phone") },
+                            leadingIcon = { Icon(Icons.Filled.DeleteSweep, contentDescription = null) },
+                            onClick = { menu = false; onRemoveAudio() },
+                        )
+                    }
+                    if (canDownloadAgain) {
+                        DropdownMenuItem(
+                            text = { Text("Download removed chapters") },
+                            leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
+                            onClick = { menu = false; onDownloadAgain() },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Remove book") },
                         leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
@@ -222,7 +268,16 @@ private fun Header(
 }
 
 @Composable
-private fun ChapterRow(chapter: Chapter, isCurrent: Boolean, downloaded: Boolean, onClick: () -> Unit) {
+private fun ChapterRow(
+    chapter: Chapter,
+    isCurrent: Boolean,
+    downloaded: Boolean,
+    removed: Boolean,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    onDownloadAgain: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
     val alpha = if (chapter.isReady) 1f else 0.45f
     Row(
         Modifier
@@ -249,6 +304,7 @@ private fun ChapterRow(chapter: Chapter, isCurrent: Boolean, downloaded: Boolean
             )
             val sub = when {
                 chapter.isReady && downloaded -> formatLength(chapter.duration ?: 0.0)
+                chapter.isReady && removed -> formatLength(chapter.duration ?: 0.0) + " · not on phone, streams"
                 chapter.isReady -> formatLength(chapter.duration ?: 0.0) + " · downloading"
                 chapter.status == "narrating" -> "Narrating now…"
                 else -> "Not ready yet"
@@ -258,6 +314,32 @@ private fun ChapterRow(chapter: Chapter, isCurrent: Boolean, downloaded: Boolean
         if (downloaded) {
             Icon(Icons.Filled.DownloadDone, contentDescription = "On your phone", tint = Accent,
                 modifier = Modifier.size(18.dp))
+        }
+        // Remove a chapter's audio by hand, or bring a removed one back. Not for the chapter playing now.
+        val canRemove = downloaded && !isCurrent
+        if (canRemove || removed) {
+            Box {
+                IconButton(onClick = { menu = true }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "Chapter options", tint = Muted,
+                        modifier = Modifier.size(18.dp))
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (canRemove) {
+                        DropdownMenuItem(
+                            text = { Text("Remove from phone") },
+                            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                            onClick = { menu = false; onRemove() },
+                        )
+                    }
+                    if (removed) {
+                        DropdownMenuItem(
+                            text = { Text("Download again") },
+                            leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
+                            onClick = { menu = false; onDownloadAgain() },
+                        )
+                    }
+                }
+            }
         }
     }
 }

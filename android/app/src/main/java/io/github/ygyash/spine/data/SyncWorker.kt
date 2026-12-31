@@ -26,7 +26,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         var failed = false
         for (book in books) {
             if (book.chaptersReady == 0) continue
-            val have = library.downloaded(book.id)
+            val have = library.downloaded(book.id) + library.cleared(book.id)
             if (have.size >= book.chaptersReady) continue
             val detail = try {
                 library.book(book.id)

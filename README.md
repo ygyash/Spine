@@ -170,6 +170,11 @@ Open the app, tap the settings icon, and enter the server address (for example
 - Downloads run in the background, also when the app is closed, and check
   for new chapters every 15 minutes. Settings has a "Download only on Wi-Fi"
   switch and shows how much space your books use.
+- To save space, a chapter's audio is removed from the phone once you've
+  listened to it to the end (turn this off in Settings with "Remove chapters
+  after listening"). Each chapter's ⋮ menu can also remove it by hand or
+  download it again, and the book menu can remove all of a book's audio from
+  the phone. A removed chapter still plays, streamed from the server.
 - The book page works like an album page: big play button that resumes where
   you stopped, then the chapter list. The player has 10 s back, 30 s forward,
   chapter skip, speed (0.8× to 2×) and a sleep timer (minutes or end of
