@@ -44,6 +44,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
     var result by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
     var wifiOnly by remember { mutableStateOf(vm.prefs.wifiOnly) }
+    var clearAfterPlaying by remember { mutableStateOf(vm.prefs.clearAfterPlaying) }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -95,6 +96,14 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text("Download only on Wi-Fi", modifier = Modifier.weight(1f))
                 Switch(checked = wifiOnly, onCheckedChange = { wifiOnly = it; vm.setWifiOnly(it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Remove chapters after listening")
+                    Text("A chapter's audio leaves the phone once it has played to the end. Playing it again streams it.",
+                        color = Muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = clearAfterPlaying, onCheckedChange = { clearAfterPlaying = it; vm.setClearAfterPlaying(it) })
             }
             val usedMb = vm.library.bytesUsed() / 1_000_000
             Text("Using $usedMb MB on this phone", color = Muted, style = MaterialTheme.typography.bodySmall)

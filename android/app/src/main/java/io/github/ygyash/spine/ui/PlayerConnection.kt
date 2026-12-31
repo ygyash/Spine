@@ -136,6 +136,11 @@ class PlayerConnection(context: Context) {
         update()
     }
 
+    /** Tell the player some chapter files were removed, so queued ones play from the server instead. */
+    fun filesRemoved() {
+        controller?.sendCustomCommand(SessionCommand(PlaybackService.CMD_FILES_REMOVED, Bundle.EMPTY), Bundle.EMPTY)
+    }
+
     fun release() {
         scope.cancel()
         controller?.removeListener(listener)

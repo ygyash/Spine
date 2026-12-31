@@ -29,6 +29,32 @@ class Library private constructor(context: Context) {
             if (f.name.endsWith(".mp3") && f.length() > 0) f.name.removeSuffix(".mp3").toIntOrNull() else null
         }?.toSet() ?: emptySet()
 
+    private fun clearedMarker(id: String, index: Int): File = File(bookDir(id), String.format("%03d.cleared", index))
+
+    /** Chapters whose audio was removed from the phone (after playing, or by hand). Sync leaves these alone. */
+    fun cleared(id: String): Set<Int> =
+        File(root, id).listFiles()?.mapNotNull { f ->
+            if (f.name.endsWith(".cleared")) f.name.removeSuffix(".cleared").toIntOrNull() else null
+        }?.toSet() ?: emptySet()
+
+    /** Chapters that are on the phone or were deliberately removed: nothing left for sync to fetch. */
+    fun settled(id: String): Int = (downloaded(id) + cleared(id)).size
+
+    /**
+     * Removes one chapter's audio from the phone and remembers that, so the background sync doesn't
+     * download it again. Playing it later streams it from the server.
+     */
+    fun clear(id: String, index: Int) {
+        clearedMarker(id, index).createNewFile()
+        audioFile(id, index).delete()
+        File(audioFile(id, index).path + ".part").delete()
+    }
+
+    /** Lets sync download a removed chapter again. */
+    fun restore(id: String, index: Int) {
+        clearedMarker(id, index).delete()
+    }
+
     fun bytesUsed(): Long = root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
     /** Fresh list from the server, or the saved one when offline. */
@@ -71,6 +97,11 @@ class Library private constructor(context: Context) {
                 val body = r.body
                 if (!r.isSuccessful || body == null) return@withContext false
                 tmp.outputStream().use { out -> body.byteStream().copyTo(out) }
+            }
+            // Removed while it was downloading (it finished playing as a stream): don't keep it.
+            if (clearedMarker(id, index).exists()) {
+                tmp.delete()
+                return@withContext true
             }
             tmp.renameTo(target)
         }.getOrDefault(false)

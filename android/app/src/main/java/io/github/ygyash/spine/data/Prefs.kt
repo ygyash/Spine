@@ -23,6 +23,11 @@ class Prefs private constructor(context: Context) {
         get() = sp.getBoolean("wifi_only", false)
         set(value) = sp.edit().putBoolean("wifi_only", value).apply()
 
+    /** Remove a chapter's audio from the phone once it has played to the end (default: on). */
+    var clearAfterPlaying: Boolean
+        get() = sp.getBoolean("clear_after_playing", true)
+        set(value) = sp.edit().putBoolean("clear_after_playing", value).apply()
+
     val lastBookId: String?
         get() = sp.getString("last_book", null)
 
